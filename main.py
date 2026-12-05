@@ -30,7 +30,7 @@ TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 SEPAY_API_KEY = os.getenv("SEPAY_API_KEY", "")  # Bắt buộc cấu hình bằng biến môi trường; không hardcode khóa bí mật
 
-ADMIN_IDS = [9220244280, 8543763915, 8682451039]
+ADMIN_IDS = [9220244280, 8919606009]
 BOT_USERNAME = os.getenv("BOT_USERNAME", "meobeo88_bot")
 ROOM_LINK = os.getenv("ROOM_LINK", "https://t.me/Chatmeobeo88")
 MIN_WITHDRAW = 100000
