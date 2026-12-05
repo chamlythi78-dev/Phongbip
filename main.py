@@ -32,7 +32,7 @@ SEPAY_API_KEY = os.getenv("SEPAY_API_KEY", "")  # Bắt buộc cấu hình bằn
 
 ADMIN_IDS = [9220244280, 8919606009]
 BOT_USERNAME = os.getenv("BOT_USERNAME", "coc78_bot")
-ROOM_LINK = os.getenv("ROOM_LINK", "https://t.me/coc78sg")
+ROOM_LINK = os.getenv("ROOM_LINK", "https://t.me/coc789sg")
 MIN_WITHDRAW = 100000
 MIN_DEPOSIT_FEATURES = 200000   # tổng nạp phải TRÊN mức này mới được mua giftcode / chuyển tiền
 LOG_GROUP_ID = -1004449455402
