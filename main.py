@@ -4004,9 +4004,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def show_withdraw_methods(message):
     kb = InlineKeyboardMarkup([
-        [btn("BANKING", "💳", callback_data="payout:withdraw:BANKING")],
-        [btn("MOMO", "❤️", callback_data="payout:withdraw:MOMO"),
-         btn("ZALOPAY", "💠", callback_data="payout:withdraw:ZALOPAY")]
+        [btn("BANKING", "💳", callback_data="payout:withdraw:BANKING")]
     ])
     return await message.reply_text(
         f'{ce("💸")} <b>CHỌN PHƯƠNG THỨC RÚT TIỀN</b>\n\n'
@@ -4027,8 +4025,6 @@ async def lien_ket(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data["payout_link"] = {"stage": "method"}
     kb = InlineKeyboardMarkup([
         [btn("BANKING", "💳", callback_data="payout:method:BANKING")],
-        [btn("MOMO", "❤️", callback_data="payout:method:MOMO"),
-         btn("ZALOPAY", "💠", callback_data="payout:method:ZALOPAY")],
         [btn("Hủy", "❌", callback_data="payout:cancel")]
     ])
     return await update.effective_message.reply_text(
@@ -4041,8 +4037,6 @@ async def lien_ket(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def lien_ket_from_callback(q, ctx):
     kb = InlineKeyboardMarkup([
         [btn("BANKING", "💳", callback_data="payout:method:BANKING")],
-        [btn("MOMO", "❤️", callback_data="payout:method:MOMO"),
-         btn("ZALOPAY", "💠", callback_data="payout:method:ZALOPAY")],
         [btn("Hủy", "❌", callback_data="payout:cancel")]
     ])
     return await q.message.reply_text(
@@ -4056,7 +4050,7 @@ async def payout_link_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     data = q.data or ""
     if data.startswith("payout:withdraw:"):
         method = data.rsplit(":", 1)[1]
-        if method not in ("BANKING", "MOMO", "ZALOPAY"):
+        if method != "BANKING":
             return await q.answer("Phương thức không hợp lệ.", show_alert=True)
         rows = query(
             """SELECT id, bank_code, account_number, account_name
@@ -4109,7 +4103,7 @@ async def payout_link_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not data.startswith("payout:method:"):
         return
     method = data.split(":")[-1]
-    if method not in ("BANKING", "MOMO", "ZALOPAY"):
+    if method != "BANKING":
         return await q.answer("Phương thức không hợp lệ.", show_alert=True)
     ctx.user_data["payout_link"] = {"stage": "bank" if method == "BANKING" else "number", "method": method}
     await q.answer()
@@ -4199,7 +4193,7 @@ async def taikhoan_cmd(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     rows = query(
         """SELECT id, method, bank_code, account_number, account_name, is_default
-           FROM user_payout_accounts WHERE user_id=%s ORDER BY id DESC""", (uid,)
+           FROM user_payout_accounts WHERE user_id=%s AND method='BANKING' ORDER BY id DESC""", (uid,)
     )
     if not rows:
         return await update.effective_message.reply_text(
@@ -4241,30 +4235,18 @@ async def rut(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await msg_obj.reply_text(f'{ce("⚡")} <b>HỆ THỐNG ĐANG BẢO TRÌ TOÀN BỘ</b>', parse_mode=ParseMode.HTML)
         return
     get_user(uid)
-    # Điều kiện chống rút của tài khoản chưa nạp: cần ít nhất một lần nạp thành công từ 50.000đ.
-    dep_ok = query(
-        "SELECT 1 FROM deposit_history WHERE user_id=%s AND amount >= 50000 "
-        "AND LOWER(COALESCE(status,'')) IN ('success','successful','completed','approved','done') LIMIT 1",
-        (uid,)
-    )
-    if not dep_ok and uid not in ADMIN_IDS:
-        return await msg_obj.reply_text(
-            f'{ce("🔐")} <b>CHƯA ĐỦ ĐIỀU KIỆN RÚT TIỀN</b>\n\n'
-            f'{ce("💳")} Tài khoản cần có ít nhất <b>1 lần nạp thành công từ 50.000đ</b> trở lên mới được rút.\n'
-            f'{ce("🎁")} Vui lòng nạp tiền và chờ hệ thống xác nhận thành công.',
-            parse_mode=ParseMode.HTML)
     if not args:
         return await show_withdraw_methods(msg_obj)
     selected_id = ctx.user_data.get("withdraw_payout_id")
     if selected_id:
         payout = query(
             """SELECT method, bank_code, account_number, account_name, qr_file_id
-               FROM user_payout_accounts WHERE user_id=%s AND id=%s""", (uid, selected_id)
+               FROM user_payout_accounts WHERE user_id=%s AND id=%s AND method='BANKING'""", (uid, selected_id)
         )
     else:
         payout = query(
             """SELECT method, bank_code, account_number, account_name, qr_file_id
-               FROM user_payout_accounts WHERE user_id=%s
+               FROM user_payout_accounts WHERE user_id=%s AND method='BANKING'
                ORDER BY is_default DESC, id DESC LIMIT 1""", (uid,)
         )
     legacy = query("SELECT bank, stk, name, balance FROM users WHERE user_id=%s", (uid,))
@@ -4363,9 +4345,7 @@ async def rut(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     f'<i>QR là thông tin chuyển khoản để admin xử lý thủ công; vui lòng kiểm tra đúng người nhận trước khi chuyển.</i>'
                 )
                 # BANKING: luôn tạo QR VietQR động chứa đúng số tiền và nội dung.
-                # MOMO/ZALOPAY: dùng QR ví do người dùng tải lên khi liên kết;
-                # không tự nhúng số tiền/nội dung vào QR ví khi chưa có định dạng/API chính thức.
-                if str(method).upper() == "BANKING":
+                if True:
                     try:
                         dynamic_qr = make_local_qr(
                             amount=amount,
@@ -4384,20 +4364,6 @@ async def rut(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                             ctx.bot, admin_id, qr_url, admin_text, keyboard,
                             amount, transfer_memo, bank_id=qr_bank, account_no=stk
                         )
-                elif payout_qr_file_id:
-                    await ctx.bot.send_photo(
-                        chat_id=admin_id, photo=payout_qr_file_id,
-                        caption=admin_text, reply_markup=keyboard,
-                        parse_mode=ParseMode.HTML
-                    )
-                else:
-                    # Không dùng QR ngân hàng cho ví điện tử vì có thể chuyển sai người nhận.
-                    await ctx.bot.send_message(
-                        chat_id=admin_id,
-                        text=admin_text + "\n\n⚠️ Tài khoản ví chưa có ảnh QR đã lưu. Vui lòng kiểm tra thông tin ví trước khi chuyển.",
-                        reply_markup=keyboard,
-                        parse_mode=ParseMode.HTML
-                    )
             except Exception as e:
                 print(f"Không thể gửi QR/tin nhắn đến admin {admin_id}: {e}")
                 try:
